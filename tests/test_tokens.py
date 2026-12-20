@@ -1,3 +1,4 @@
+import pytest
 from ape.contracts import ContractInstance
 from eth_pydantic_types import HexBytes
 
@@ -37,3 +38,14 @@ def test_getattr():
 def test_iter():
     assert len(tokens) > 0
     assert next(iter(tokens))
+
+
+@pytest.mark.parametrize("bad_value", ["hello LINK", "NaN LINK", "Infinity LINK", " LINK"])
+def test_token_amount_converter_rejects_non_finite_or_invalid_amount(mocker, bad_value):
+    from ape_tokens.converters import TokenAmountConverter
+
+    converter = object.__new__(TokenAmountConverter)
+    mocker.patch.object(
+        converter, "get_tokens", return_value=iter([mocker.MagicMock(symbol="LINK")])
+    )
+    assert converter.is_convertible(bad_value) is False
