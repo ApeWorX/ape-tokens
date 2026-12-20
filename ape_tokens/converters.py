@@ -1,5 +1,5 @@
 from collections.abc import Iterator
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from ape.api import ConverterAPI
@@ -45,7 +45,14 @@ class TokenAmountConverter(_BaseTokenConverter):
         if " " not in value or len(value.split(" ")) > 2:
             return False
 
-        _, symbol = value.split(" ")
+        amount_str, symbol = value.split(" ")
+        try:
+            amount = Decimal(amount_str)
+        except InvalidOperation:
+            return False
+
+        if not amount.is_finite():
+            return False
 
         token_map = map(lambda t: t.symbol, self.get_tokens())
 
